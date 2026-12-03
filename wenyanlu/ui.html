@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导师调研 · 问研录</title>
+<link rel="stylesheet" href="/ui.css">
+<header><span class="brand">问研录</span><nav aria-label="主导航">
+<a id="nav-report" href="#research">导师调研</a><a id="nav-api" href="#api">API 接入</a></nav></header>
+<main id="research">
+<h1>生成导师调研报告</h1>
+<p>输入学校和姓名，查阅导师的研究方向、论文与合作记录。</p>
+<form id="form" autocomplete="off">
+<div class="row">
+<label>学校<input id="school" required maxlength="160" placeholder="学校中文全称或官方英文名"></label>
+<label>导师姓名<input id="name" required maxlength="160" placeholder="中文名或论文署名"></label>
+</div>
+<div class="settings api-choice">
+<div><strong>报告模型</strong><p id="applied-model">基础报告（无需模型）</p></div>
+<a class="secondary" href="#api">配置 API</a>
+</div>
+<details style="margin-top:16px"><summary>Google Scholar 合作网络来源</summary>
+<p class="sub">系统按姓名与学校查找公开主页。也可指定主页，或导入在浏览器中展开论文列表后保存的 HTML。</p>
+<label>已核实的导师主页<input id="scholar-profile" type="url" placeholder="https://scholar.google.com/citations?user=…"></label>
+<label>导入导师主页<input id="scholar-file" type="file" accept=".html,.htm,text/html"></label>
+</details>
+<fieldset id="choices" hidden><legend>确认导师</legend><p id="candidate-note">请核对学校、署名和作者记录，再生成报告。</p><div id="list"></div></fieldset>
+<footer><button type="submit" class="primary" id="submit">生成并打开报告</button><a id="report" hidden>打开已生成的报告</a></footer>
+<p id="message" role="status" aria-live="polite"></p>
+</form>
+</main>
+<main id="api" hidden>
+<h1>模型 API 接入</h1>
+<p>选择服务商或接入自己的网关、本地模型。配置用于生成报告中的 AI 解读。</p>
+<form id="api-form" autocomplete="off">
+<div class="profile-picker"><label>本机配置<select id="saved-profile">
+<option value="">新建配置</option></select></label>
+<button class="secondary" type="button" id="delete-profile" hidden>删除配置</button></div>
+<label>服务商<select id="provider">
+<option value="custom">自定义接口</option><option value="openai">OpenAI</option>
+<option value="deepseek">DeepSeek</option><option value="qwen">通义千问</option>
+<option value="gemini">Gemini</option><option value="anthropic">Claude</option>
+<option value="offline">基础报告（关闭 AI 解读）</option>
+</select></label>
+<div id="api-fields">
+<div class="row">
+<label>接口协议<select id="protocol"><option value="chat">OpenAI Chat Completions</option><option value="messages">Anthropic Messages</option></select></label>
+<label>模型 ID<input id="model" spellcheck="false" placeholder="服务商提供的模型 ID"></label>
+</div>
+<label>接口地址<input id="base" type="url" spellcheck="false" placeholder="https://api.example.com/v1"></label>
+<label>API Key<input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+<p id="hint"></p>
+<div class="profile-actions"><label>配置名称<input id="profile-label" placeholder="例如，研究用模型" maxlength="80"></label>
+<label class="remember"><input type="checkbox" id="remember-key">将 API Key 存入 Mac 钥匙串</label>
+<button class="secondary" type="button" id="save-profile">保存到本机</button></div>
+</div>
+<footer><button type="submit" class="primary">应用到报告</button>
+<button class="secondary" type="button" id="test-model">测试连接</button></footer>
+<p id="test-status" role="status" aria-live="polite"></p>
+</form>
+</main>
+<script type="application/json" id="model-defaults">__MODEL_DEFAULTS__</script>
+<script src="/ui.js"></script>
+</html>

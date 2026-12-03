@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wenyanlu"
+version = "0.1.0"
+description = "问研录 · 从学术书目生成附来源的导师调研报告"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "beautifulsoup4>=4.12,<5",
+  "httpx>=0.28,<1",
+  "python-dotenv>=1,<2",
+  "pypinyin>=0.53,<1",
+  "keyring>=25,<26; sys_platform == 'darwin'",
+]
+
+[project.scripts]
+wenyanlu = "wenyanlu.__main__:main"
+wenyanlu-ui = "wenyanlu.ui:main"
+wenyanlu-report = "wenyanlu.pipelines.paper_profile:main"
+
+[project.urls]
+Repository = "https://github.com/xuedai-mayi/WenYanLu"
+
+[tool.setuptools]
+include-package-data = false
+packages = ["wenyanlu", "wenyanlu.adapters", "wenyanlu.pipelines", "wenyanlu.resolve"]
+
+[tool.setuptools.package-data]
+wenyanlu = ["ui.html", "ui.css", "ui.js"]
+"wenyanlu.pipelines" = ["paper_profile.html"]

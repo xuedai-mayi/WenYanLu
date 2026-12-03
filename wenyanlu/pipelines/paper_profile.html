@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>导师论文画像 | 问研录</title>
+<style>
+  :root { color-scheme: light; --ink:#152720; --soft:#52635a; --line:#d8e0d9; --accent:#28614f; --paper:#f5f7f3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui,sans-serif; }
+  main { max-width:1240px; padding:34px 36px 60px; margin:auto; }
+  h1,h2,p { margin:0; } h1 { font-family:Songti SC,SimSun,serif; font-size:clamp(36px,6vw,66px); line-height:1.18; }
+  h2 { font-size:23px; } a { color:var(--accent); text-underline-offset:3px; }
+  .masthead { border-bottom:1px solid var(--line); padding-bottom:26px; }
+  .masthead h1 { margin:8px 0; } .masthead p { color:var(--soft); }
+  .brand { font-size:13px; letter-spacing:.05em; font-weight:700; }
+  .links,.controls,.pager,.legend { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .links { margin-top:10px; font-size:14px; } .counts { margin-top:18px; font-size:15px; }
+  section { margin-top:30px; } .sub { color:var(--soft); font-size:14px; margin-top:5px; }
+  .controls { margin-top:18px; align-items:end; } label { display:grid; gap:4px; font-size:14px; }
+  input,select,button { font:inherit; }
+  input,select { min-height:40px; padding:6px 9px; border:1px solid var(--line); background:white; color:var(--ink); border-radius:5px; }
+  button { color:var(--ink); cursor:pointer; } button:disabled { cursor:default; }
+  .action { padding:7px 13px; border:1px solid var(--line); border-radius:5px; background:white; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .chart-scroll { overflow-x:auto; padding:8px 0 3px; }
+  .bars { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(32px,1fr); gap:3px; min-width:max-content; }
+  .bar { display:grid; grid-template-rows:22px 128px 24px; justify-items:center; align-items:center; color:var(--ink); background:none; border:1px solid transparent; padding:0 2px; font-size:12px; }
+  .bar[aria-pressed=true] { border-color:var(--accent); border-radius:4px; }
+  .bar-track { width:65%; height:100%; display:flex; flex-direction:column-reverse; justify-content:flex-start; border-bottom:1px solid var(--line); }
+  .journal { background:#477d6b; } .conference { background:#a1c5ad; }
+  .legend { margin-top:7px; font-size:13px; color:var(--soft); }
+  .swatch { display:inline-block; width:12px; height:12px; margin-right:4px; border-radius:2px; vertical-align:-1px; }
+  table { border-collapse:separate; border-spacing:2px; width:100%; }
+  th { font-size:13px; font-weight:600; text-align:left; white-space:nowrap; padding:3px 5px; }
+  thead th:not(:first-child) { text-align:center; padding:3px 0; }
+  td { padding:0; } .heat { width:100%; min-width:29px; height:32px; border:1px solid transparent; border-radius:3px; background:var(--cell); font-size:13px; }
+  .heat[aria-pressed=true] { border-color:var(--ink); outline:1px solid var(--ink); }
+  .heat:disabled { color:var(--soft); }
+  #papers { scroll-margin-block:16px; } #paper-list { padding:0; margin:12px 0; list-style:none; }
+  #paper-list li { padding:13px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  #paper-list h3 { margin:0 0 2px; font-size:16px; } #paper-list p { font-size:14px; color:var(--soft); }
+  .paper-links a { margin-right:12px; } #paper-count { margin-top:7px; color:var(--soft); }
+  @media(max-width:640px) { main { padding:22px 16px 40px; } section { margin-top:24px; } }
+
+  .mix-header,.mix-row { display:grid; grid-template-columns:minmax(11rem,1.1fr) repeat(2,minmax(7.5rem,1fr)); gap:16px; align-items:center; }
+  .mix-header { margin-top:14px; color:var(--soft); font-size:14px; }
+  .mix-row { min-height:44px; border-top:1px solid var(--line); }
+  .mix-cell { position:relative; background:#eaf0e9; padding:3px 7px; border-radius:3px; min-height:27px; font-size:13px; }
+  .mix-cell span:last-child { position:relative; }
+  .mix-fill { position:absolute; inset:0 auto 0 0; background:#bfd8cb; border-radius:3px; }
+  .mix-fill.recent { background:#abd1b9; }
+  .quiet { padding:3px 0; border:0; background:none; text-align:left; color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+  [hidden] { display:none!important; }
+  .network-area { display:grid; grid-template-columns:minmax(0,2.3fr) minmax(11rem,1fr); gap:22px; margin-top:12px; }
+  #network-plot { position:relative; min-height:280px; align-self:stretch; background:#ecf2ed; border-radius:7px; }
+  #network-plot svg { position:absolute; width:100%; height:100%; }
+  .advisor-edge { stroke:#527f6d; vector-effect:non-scaling-stroke; opacity:.6; }
+  .coauthor-edge { stroke:#9bad9f; vector-effect:non-scaling-stroke; stroke-dasharray:4 4; opacity:.65; }
+  .network-node { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-size:13px; padding:4px 7px;
+    background:#fff; border:1px solid #9eb8a9; border-radius:4px; max-width:36%; overflow:hidden; text-overflow:ellipsis; }
+  .network-node.hub { left:50%; top:50%; background:var(--accent); color:white; font-weight:700; }
+  .network-node .node-badge { display:block; font-size:11px; line-height:1.35; color:var(--soft); }
+  .network-node.honor { background:#fff4d9; border-color:#a77d32; font-weight:650; }
+  .network-node.honor .node-badge { color:#644819; }
+  #network-list,#coauthor-directory,#collaboration-groups { margin:0; padding:0; list-style:none; }
+  #network-list li,#coauthor-directory li { padding:6px 0; border-bottom:1px solid var(--line); }
+  #all-coauthors { margin-top:12px; }
+  #all-coauthors summary { cursor:pointer; color:var(--accent); }
+  #coauthor-directory { max-height:22rem; overflow:auto; }
+  .network-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .network-identity { margin-top:0; overflow-wrap:anywhere; font-size:13px; }
+  .network-identity a { display:inline-block; margin-left:6px; }
+  .network-count { white-space:nowrap; font-size:14px; color:var(--soft); }
+  .groups-title { margin:19px 0 0; font-size:17px; }
+  #collaboration-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px; }
+  #collaboration-groups li { padding:7px 0; border-bottom:1px solid var(--line); }
+  .mentoring-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:14px; }
+  .mentoring-panel { padding:16px 19px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+  .mentoring-panel h3 { margin:0; font-size:17px; }
+  #placements-panel { grid-column:1/-1; }
+  .mentoring-records { list-style:none; padding:0; margin:0; }
+  .mentoring-records li { padding:10px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .mentoring-records li:last-child { border-bottom:0; padding-bottom:0; }
+  .mentoring-records p { font-size:14px; margin-top:2px; }
+  .mentoring-period { color:var(--soft); font-size:13px; margin-right:9px; }
+  .mentoring-records .links { gap:4px 12px; margin-top:4px; font-size:13px; }
+  #placements { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; margin-top:12px; }
+  #placements li { border:1px solid var(--line); border-left:3px solid #84af9c; border-radius:4px; padding:9px 12px; }
+  @media(max-width:640px) {
+    .network-area,#collaboration-groups,.mentoring-grid,#placements { grid-template-columns:minmax(0,1fr); }
+    .mix-header,.mix-row { grid-template-columns:minmax(0,1fr) repeat(2,minmax(4.6rem,.75fr)); gap:7px; font-size:13px; }
+  }
+</style>
+<main>
+  <header class="masthead">
+    <div class="brand">问研录 · 导师论文画像</div>
+    <h1 id="name"></h1>
+    <p id="identity"></p>
+    <div class="links" id="profile-links"></div>
+    <p class="counts" id="coverage"></p>
+  </header>
+
+  <section id="agent" aria-labelledby="agent-title" hidden>
+    <h2 id="agent-title"></h2>
+    <p class="sub" id="agent-meta"></p>
+    <ul id="agent-findings"></ul>
+  </section>
+
+  <section aria-labelledby="mix-title">
+    <h2 id="mix-title">研究重心与署名结构</h2>
+    <p id="authorship-summary" class="sub"></p>
+    <div class="mix-header"><span>研究方向</span><span>全部书目</span><span id="recent-heading"></span></div>
+    <div id="research-mix" aria-label="历年与近五个自然年份的方向占比"></div>
+  </section>
+
+  <section id="network" aria-labelledby="network-title">
+    <h2 id="network-title">学术合作网络</h2>
+    <div class="controls">
+      <label>合作时段<select id="network-period"><option value="all">全部年份</option><option value="recent">近五个自然年份</option></select></label>
+      <label>合作证据<select id="network-evidence"><option value="byline">全部有署名来源的合著</option><option value="scholar">仅 Google Scholar 已核对的合著</option></select></label>
+    </div>
+    <p id="network-note" class="sub" aria-live="polite"></p>
+    <p id="scholar-note" class="sub"></p>
+    <div class="network-area" id="network-area">
+      <div id="network-plot" aria-label="主要合作者关系图"></div>
+      <ol id="network-list" aria-label="共同论文最多的八个合作者署名"></ol>
+    </div>
+    <p class="sub" id="network-legend">按共同发文数选取前八位。线条粗细表示共同论文数，虚线表示两位合作者共同署名至少两篇。点选姓名可查看共同论文及出处。</p>
+    <p class="sub" id="network-credentials" hidden>节点标签展示可核实的荣誉、职称、机构或科研角色。金色标注学术荣誉，身份和出处见合作者名单。</p>
+    <details id="all-coauthors" hidden>
+      <summary id="directory-summary">全部合作者署名</summary>
+      <div class="controls"><label>搜索合作者<input id="coauthor-query" type="search"></label></div>
+      <ul id="coauthor-directory" aria-label="全部合作者署名"></ul>
+    </details>
+    <div id="network-groups">
+    <h3 class="groups-title">按研究方向观察合作群组</h3>
+    <p class="sub">汇总包含重复合作者的共同论文。不同方向可以有同一成员，合著记录无法确认师承或人员归属。</p>
+    <ul id="collaboration-groups"></ul>
+    <p class="sub" id="group-empty" hidden>当前筛选中没有出现至少三次的合作者署名。</p>
+    </div>
+  </section>
+
+  <section id="mentoring" aria-labelledby="mentoring-title" hidden>
+    <h2 id="mentoring-title">师承与学生培养</h2>
+    <div class="mentoring-grid">
+      <div class="mentoring-panel" id="supervision-panel" hidden>
+        <h3>有直接来源的指导关系</h3>
+        <ul class="mentoring-records" id="supervision"></ul>
+      </div>
+      <div class="mentoring-panel" id="reported-panel" hidden>
+        <h3>已反馈的指导关系 · 待公开材料核实</h3>
+        <ul class="mentoring-records" id="reported"></ul>
+      </div>
+      <div class="mentoring-panel" id="lineage-panel" hidden>
+        <h3>求学经历与师承线索</h3>
+        <ul class="mentoring-records" id="lineage"></ul>
+      </div>
+      <div class="mentoring-panel" id="training-panel" hidden>
+        <h3>学生与培养实践</h3>
+        <ul class="mentoring-records" id="training"></ul>
+      </div>
+      <div class="mentoring-panel" id="placements-panel" hidden>
+        <h3>毕业去向与后续任职</h3>
+        <p class="sub">以下为公开资料可交叉核对的个案。所列时间为来源记载，覆盖范围有限。</p>
+        <ul class="mentoring-records" id="placements"></ul>
+      </div>
+    </div>
+    <details class="mentoring-panel" id="author_leads-panel" hidden>
+      <summary>从论文发现的待查作者</summary>
+      <p class="sub">这些署名在至少两个年份以第一作者与导师合著。可据此查找学位论文或个人履历，确认同名身份及导师。</p>
+      <ul class="mentoring-records" id="author_leads"></ul>
+    </details>
+  </section>
+
+  <section aria-labelledby="annual-title">
+    <h2 id="annual-title">年度发文</h2>
+    <div class="controls">
+      <label>署名范围
+        <select id="role">
+          <option value="all">全部论文</option><option value="first">第一作者</option>
+          <option value="corresponding">有来源支持的通讯作者</option>
+        </select>
+      </label>
+    </div>
+    <p class="sub" id="role-note"></p>
+    <div class="chart-scroll"><div class="bars" id="bars" aria-label="逐年发文柱状图"></div></div>
+    <div class="legend"><span><i class="swatch journal"></i>期刊论文</span><span><i class="swatch conference"></i>会议论文</span></div>
+  </section>
+
+  <section aria-labelledby="heat-title">
+    <h2 id="heat-title">方向与年份</h2>
+    <p class="sub">每篇按一个主要方向计数。色深表示篇数，选择单元格查看论文。</p>
+    <div class="chart-scroll"><table id="heatmap" aria-label="研究方向发文热力图"></table></div>
+  </section>
+
+  <section id="papers" aria-labelledby="papers-title">
+    <h2 id="papers-title">论文与证据</h2>
+    <div class="controls">
+      <label>发表年份<select id="year"></select></label>
+      <label>研究方向<select id="topic"></select></label>
+      <label>检索题名、作者或 DOI<input id="query" type="search"></label>
+      <button class="action" id="clear" type="button">清除论文筛选</button>
+    </div>
+    <p id="evidence-label" class="sub" hidden></p>
+    <p id="paper-count" aria-live="polite"></p>
+    <ul id="paper-list"></ul>
+    <div class="pager">
+      <button class="action" id="previous" type="button">上一页</button>
+      <span id="page-indicator"></span>
+      <button class="action" id="next" type="button">下一页</button>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="profile-data">__PROFILE_DATA__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const {advisor, as_of, topics, works, mentoring, collaborators, agent, scholar_network = {}} = JSON.parse(el("profile-data").textContent);
+const collaboratorProfiles = new Map(Object.entries(collaborators));
+const years = [...new Set(works.flatMap(w => w.year === null ? [] : [w.year]))].sort((a,b) => a-b);
+const yearOptions = years.length ? Array.from({length:years.at(-1)-years[0]+1},(_,i)=>years[0]+i) : [];
+const state = {role:"all", year:"all", topic:"all", query:"", page:1, evidence:null, evidenceLabel:""};
+const size = 16;
+const colors = ["#edf1ed","#deebe1","#cce4d4","#b2dac2","#96caae","#78b797","#5a9f7e"];
+
+function make(tag, text="", className="") {
+  const item = document.createElement(tag);
+  if (text) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+function link(parent, label, href) {
+  if (!href) return;
+  const a = make("a", label);
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  parent.append(a);
+}
+function renderMentoring() {
+  for (const [group, records] of Object.entries(mentoring)) {
+    const list = el(group);
+    for (const record of records) {
+      const item = make("li");
+      if (record.period) item.append(make("span", record.period, "mentoring-period"));
+      item.append(make("strong", record.title), make("p", record.detail));
+      const sources = make("div", "", "links");
+      for (const source of record.sources) link(sources, source.label, source.url);
+      item.append(sources);
+      list.append(item);
+    }
+    el(group + "-panel").hidden = false;
+  }
+  if (Object.keys(mentoring).length) {
+    const jump = make("a", "师承、培养与去向");
+    jump.href = "#mentoring";
+    el("profile-links").append(jump);
+    el("mentoring").hidden = false;
+  }
+}
+function option(select, value, label) {
+  const o = make("option", label);
+  o.value = value;
+  select.append(o);
+}
+function byRole() {
+  return works.filter(w => state.role === "first" ? w.position === 1 :
+    state.role === "corresponding" ? Boolean(w.corresponding_evidence) : true);
+}
+function choose(year, topic) {
+  state.evidence = null;
+  state.evidenceLabel = "";
+  state.year = String(year);
+  state.topic = topic;
+  state.query = "";
+  el("query").value = "";
+  state.page = 1;
+  syncSelection();
+  renderPapers();
+  el("papers").scrollIntoView({block:"start"});
+}
+function syncSelection() {
+  el("year").value = state.year;
+  el("topic").value = state.topic;
+  document.querySelectorAll("[data-year]").forEach(b => {
+    b.setAttribute("aria-pressed", String(state.year === b.dataset.year && state.topic === b.dataset.topic));
+  });
+}
+function chartButton(className, year, topic, label) {
+  const b = make("button", "", className);
+  b.type = "button";
+  b.dataset.year = year;
+  b.dataset.topic = topic;
+  b.setAttribute("aria-label", label);
+  b.title = label;
+  b.addEventListener("click",()=>choose(year,topic));
+  return b;
+}
+function renderCharts() {
+  const active = byRole();
+  const yearMap = new Map();
+  const cells = new Map();
+  for (const w of active) {
+    if (w.year === null) continue;
+    if (!yearMap.has(w.year)) yearMap.set(w.year, [0,0]);
+    yearMap.get(w.year)[w.typ==="期刊论文" ? 0 : 1]++;
+    const key = JSON.stringify([w.year,w.topic]);
+    cells.set(key,(cells.get(key)||0)+1);
+  }
+  const max = Math.max(1,...Array.from(yearMap.values(), ([j,c])=>j+c));
+  const heatMax = Math.max(1,...cells.values());
+  const bars = yearOptions.map(year => {
+    const [j,c] = yearMap.get(year)||[0,0];
+    const b = chartButton("bar",year,"all",year+" 年：期刊 "+j+" 篇，会议 "+c+" 篇");
+    const track = make("span","","bar-track");
+    for (const [n,kind] of [[j,"journal"],[c,"conference"]]) {
+      const seg = make("span","",kind);
+      seg.style.height = (100*n/max)+"%";
+      track.append(seg);
+    }
+    b.append(make("span",String(j+c)),track,make("span",String(year)));
+    return b;
+  });
+  el("bars").replaceChildren(...bars);
+  const thead = make("thead"), head = make("tr"), tbody = make("tbody");
+  for (const text of ["主要研究方向",...yearOptions.map(String)]) {
+    const th = make("th",text);
+    th.scope = "col";
+    head.append(th);
+  }
+  thead.append(head);
+  for (const topic of topics) {
+    if (!active.some(w=>w.topic===topic && w.year!==null)) continue;
+    const tr = make("tr"), name = make("th",topic);
+    name.scope = "row";
+    tr.append(name);
+    for (const year of yearOptions) {
+      const n = cells.get(JSON.stringify([year,topic]))||0;
+      const td = make("td");
+      const b = chartButton("heat",year,topic,year+" 年 · "+topic+" · "+n+" 篇");
+      b.style.setProperty("--cell",colors[n ? Math.ceil(n/heatMax*(colors.length-1)) : 0]);
+      b.textContent = n ? String(n) : "·";
+      b.disabled = !n;
+      td.append(b);
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  el("heatmap").replaceChildren(thead,tbody);
+  el("role-note").textContent = active.length+" 篇符合署名范围，"+active.filter(w=>w.year===null).length+" 篇年份待核。"
+    +(state.role==="corresponding" ? "仅计入书目中附有通讯作者证据的记录。" : "");
+  syncSelection();
+}
+function renderPapers() {
+  const q = state.query.trim().toLocaleLowerCase();
+  const records = byRole().filter(w =>
+    (!state.evidence || state.evidence.has(w)) &&
+    (state.year === "all" || state.year === (w.year === null ? "unknown" : String(w.year))) &&
+    (state.topic === "all" || state.topic === w.topic) &&
+    (!q || [w.title,w.authors,w.doi].some(v=>v?.toLocaleLowerCase().includes(q))));
+  const pages = Math.max(1,Math.ceil(records.length/size));
+  state.page = Math.min(state.page,pages);
+  el("evidence-label").hidden = !state.evidence;
+  el("evidence-label").textContent = state.evidenceLabel;
+  el("paper-count").textContent = records.length+" 篇符合筛选";
+  el("paper-list").replaceChildren(...records.slice((state.page-1)*size,state.page*size).map(w=>{
+    const li = make("li"), title = make("h3",w.title), links = make("p","","paper-links");
+    const meta = [w.year ?? "年份待核",w.typ,w.topic,w.venue,w.position ? "导师第 "+w.position+" 作者" : ""].filter(Boolean);
+    li.append(title,make("p",meta.join(" · ")));
+    if (w.authors) li.append(make("p",w.authors + (w.byline_partial ? "（署名未列全）" : "")));
+    if (w.doi) link(links,"DOI "+w.doi,"https://doi.org/"+w.doi);
+    const source = w.byline_source;
+    if (w.coauthors.length || w.byline_evidence) link(links,"论文署名来源",source);
+    if (w.url !== source || (!w.coauthors.length && !w.byline_evidence)) link(links,"记录来源",w.url);
+    link(links,"Google Scholar 核对记录",w.scholar_article);
+    if (w.scholar_listing_evidence) {
+      const evidence=w.scholar_listing_evidence;
+      li.append(make("p","Scholar 列表署名（"+evidence.checked_on+" 核对） · "+evidence.authors.join("、"),"sub"));
+      link(links,"含此论文的 Scholar 作者列表",evidence.listing);
+    }
+    link(links,"通讯作者证据",w.corresponding_evidence);
+    if (w.sources) links.append(make("span",w.sources));
+    li.append(links);
+    return li;
+  }));
+  el("page-indicator").textContent = state.page+" / "+pages;
+  el("previous").disabled=state.page===1;
+  el("next").disabled=state.page===pages;
+}
+const recentYear = Number(as_of.slice(0,4))-4;
+function networkPeriod() {
+  return el("network-period").value === "recent" ? works.filter(w=>w.year>=recentYear) : works;
+}
+function networkScope(period = networkPeriod()) {
+  const scholarOnly = el("network-evidence").value === "scholar";
+  return period.filter(w=>w.coauthors.length && (!scholarOnly || w.network_verified));
+}
+function researchMix() {
+  const recent = works.filter(w=>w.year>=recentYear);
+  const count = (list,topic) => list.filter(w=>w.topic===topic).length;
+  const root = el("research-mix");
+  root.replaceChildren();
+  for (const [topic,lifetime,current] of topics.map(t=>[t,count(works,t),count(recent,t)]).sort((a,b)=>b[1]-a[1])) {
+    const row = make("div","","mix-row");
+    const title = make("button",topic,"quiet");
+    title.type="button";
+    title.addEventListener("click",()=>showEvidence(works.filter(w=>w.topic===topic),topic));
+    row.append(title);
+    for(const [n,population,kind] of [[lifetime,works,"lifetime"],[current,recent,"recent"]]) {
+      const percent = population.length ? 100*n/population.length : 0;
+      const cell = make("div","","mix-cell");
+      const bar = make("span","","mix-fill "+kind);
+      bar.style.width=percent+"%";
+      const label = make("span",n+" 篇 · "+percent.toFixed(1)+"%");
+      cell.append(bar,label);
+      row.append(cell);
+    }
+    root.append(row);
+  }
+  el("recent-heading").textContent=recentYear+" 年至今";
+  const first = works.filter(w=>w.position===1).length;
+  const other = works.filter(w=>w.position>1).length;
+  const corresponding = works.filter(w=>w.corresponding_evidence).length;
+  el("authorship-summary").textContent="导师署名 · 第一作者 "+first+" 篇 · 其他位次 "+other+" 篇 · 位次待核 "+
+    (works.length-first-other)+" 篇 · 有来源支持的通讯作者 "+corresponding+" 篇（可与作者位次重叠）";
+}
+function showEvidence(records,label,fromNetwork=false) {
+  Object.assign(state,{role:"all",year:"all",topic:"all",query:"",page:1,evidence:new Set(records),evidenceLabel:label,fromNetwork});
+  el("role").value="all";
+  el("query").value="";
+  renderCharts();
+  renderPapers();
+  el("papers").scrollIntoView({block:"start"});
+}
+function rankCoauthors(scope) {
+  const coauthors = new Map();
+  for (const work of scope) {
+    for (const name of work.coauthors) {
+      if (!coauthors.has(name)) coauthors.set(name,[]);
+      coauthors.get(name).push(work);
+    }
+  }
+  return [...coauthors].sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0],"zh-CN"));
+}
+function renderDirectory(ranked) {
+  const query=el("coauthor-query").value.trim().toLocaleLowerCase();
+  const rows=ranked.filter(([name])=>name.toLocaleLowerCase().includes(query)).map(([name,papers])=>coauthorRow(name,papers));
+  el("coauthor-directory").replaceChildren(...(rows.length ? rows : [make("li","没有匹配的合作者署名。")]));
+}
+function renderNetwork() {
+  const period = networkPeriod();
+  const scope = networkScope(period);
+  const scholarOnly = el("network-evidence").value === "scholar";
+  const ranked = rankCoauthors(scope);
+  const recurring = new Set(ranked.filter(([,papers])=>papers.length>=3).map(([name])=>name));
+  const top = ranked.slice(0,8);
+  el("network-credentials").hidden = !top.some(([name]) => collaboratorProfiles.has(name));
+  const hasNetwork = ranked.length > 0;
+  const bylineCount = period.filter(w=>w.coauthors.length).length;
+  const scholarCount = period.filter(w=>w.coauthors.length && w.network_verified).length;
+  const partial = scope.filter(w=>w.byline_partial).length;
+  const unavailable = scholar_network.status === "unavailable" || (!scholar_network.status && !scholar_network.records);
+  let summary;
+  if (hasNetwork) {
+    summary = "当前显示 "+scope.length+" 篇共同论文、"+ranked.length+" 个合作者署名，其中 "+recurring.size+" 个署名参与了至少 3 篇。";
+    if (partial) summary += "有 "+partial+" 篇署名未列全，仅统计已列出的姓名。";
+  } else if (scholarOnly && bylineCount) {
+    summary = "当前时段有 "+bylineCount+" 篇具有署名来源的合著论文。选择「全部有署名来源的合著」可查看。";
+  } else {
+    summary = "当前时段缺少可溯源、且同时列有导师与合作者的论文署名。";
+  }
+  el("network-note").textContent = summary;
+  const scholarSummary = unavailable
+    ? "当前时段有 "+bylineCount+" 篇有署名来源的合著论文。"+(scholarCount ? "其中 "+scholarCount+" 篇有逐篇核对的 Scholar 记录。" : "Scholar 核对尚待补充。")
+    : "本次读取的主页记录中有 "+scholar_network.records+" 条带年份。当前时段 "+bylineCount+" 篇有署名来源的合著中，"+scholarCount+" 篇具备 Scholar 核对记录。";
+  el("scholar-note").textContent = scholarSummary+(scholar_network.note || "");
+  el("network-area").hidden = !hasNetwork;
+  el("network-legend").hidden = !hasNetwork;
+  el("network-groups").hidden = !hasNetwork;
+  drawNetwork(top);
+  el("all-coauthors").hidden=!ranked.length;
+  el("directory-summary").textContent="全部合作者署名（"+ranked.length+"）";
+  renderDirectory(ranked);
+  const circles = topics.flatMap(topic=>{
+    const papers = scope.filter(w=>w.topic===topic && w.coauthors.some(name=>recurring.has(name)));
+    if (!papers.length) return [];
+    const members = new Map();
+    for (const paper of papers) for (const name of paper.coauthors) {
+      if (recurring.has(name)) members.set(name,(members.get(name)||0)+1);
+    }
+    const topMembers = [...members].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0],"zh-CN")).slice(0,4);
+    return [{topic,papers,topMembers}];
+  }).sort((a,b)=>b.papers.length-a.papers.length);
+  el("collaboration-groups").replaceChildren(...circles.map(({topic,papers,topMembers})=>{
+    const row=make("li");
+    const button=make("button",topic+" · "+papers.length+" 篇","quiet");
+    button.type="button";
+    button.addEventListener("click",()=>showEvidence(papers,topic+"的合著论文",true));
+    row.append(button,make("p",topMembers.map(([name,n])=>name+" "+n+" 篇").join(" · "),"sub"));
+    return row;
+  }));
+  el("group-empty").hidden=circles.length>0;
+}
+function drawNetwork(top) {
+  const layer=el("network-plot");
+  layer.replaceChildren();
+  const list=el("network-list");
+  list.replaceChildren();
+  if (!top.length) return;
+  const svgNS="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(svgNS,"svg");
+  svg.setAttribute("viewBox","0 0 1000 500");
+  svg.setAttribute("preserveAspectRatio","none");
+  svg.setAttribute("aria-hidden","true");
+  layer.append(svg);
+  const points=top.map((_,i)=>{
+    const angle=-Math.PI/2+2*Math.PI*i/top.length;
+    return [50+33*Math.cos(angle),50+36*Math.sin(angle)];
+  });
+  function edge(from,to,count,primary) {
+    const line=document.createElementNS(svgNS,"line");
+    for(const [attr,value] of [["x1",from[0]*10],["y1",from[1]*5],["x2",to[0]*10],["y2",to[1]*5]]) line.setAttribute(attr,value);
+    line.setAttribute("class",primary?"advisor-edge":"coauthor-edge");
+    line.setAttribute("stroke-width",Math.min(5,1+Math.sqrt(count)/2));
+    svg.append(line);
+  }
+  for(let i=0;i<top.length;i++){
+    const papers=new Set(top[i][1]);
+    for(let j=i+1;j<top.length;j++){
+      const common=top[j][1].filter(w=>papers.has(w)).length;
+      if(common>=2) edge(points[i],points[j],common,false);
+    }
+  }
+  top.forEach(([,papers],i)=>edge([50,50],points[i],papers.length,true));
+  const hub=make("span",advisor.name,"network-node hub");
+  layer.append(hub);
+  top.forEach(([name,papers],i)=>{
+    const identity=collaboratorProfiles.get(name);
+    const node=make("button",name,"network-node");
+    node.type="button";
+    node.style.left=points[i][0]+"%";
+    node.style.top=points[i][1]+"%";
+    if (identity) {
+      node.append(make("span",identity.badge,"node-badge"));
+      node.classList.toggle("honor",identity.honor);
+    }
+    node.setAttribute("aria-label",[name,identity?.badge,"共同论文 "+papers.length+" 篇"].filter(Boolean).join("，"));
+    node.addEventListener("click",()=>showEvidence(papers,advisor.name+"与"+name+"的共同论文",true));
+    layer.append(node);
+    list.append(coauthorRow(name,papers));
+  });
+}
+function coauthorRow(name,papers) {
+  const li=make("li");
+  const button=make("button",name,"quiet");
+  button.type="button";
+  button.addEventListener("click",()=>showEvidence(papers,advisor.name+"与"+name+"的共同论文",true));
+  const row=make("div","","network-row");
+  const verified = papers.filter(w=>w.network_verified).length;
+  const count = papers.length+" 篇"+(verified && el("network-evidence").value === "byline" ? " · Scholar 核对 "+verified+" 篇" : "");
+  row.append(button,make("span",count,"network-count"));
+  li.append(row);
+  const identity=collaboratorProfiles.get(name);
+  if (identity) {
+    const detail=make("p",identity.detail,"sub network-identity");
+    link(detail,"来源",identity.url);
+    detail.lastElementChild.setAttribute("aria-label",name+"身份来源");
+    li.append(detail);
+  }
+  return li;
+}
+
+el("name").textContent=advisor.name;
+el("identity").textContent=[advisor.institution,advisor.latin_name].filter(Boolean).join(" · ");
+link(el("profile-links"),"导师主页",advisor.profile_url);
+link(el("profile-links"),"Google Scholar 导师主页",scholar_network.profile_url);
+if(advisor.orcid) link(el("profile-links"),"ORCID "+advisor.orcid,"https://orcid.org/"+encodeURIComponent(advisor.orcid));
+if(advisor.openalex_id) link(el("profile-links"),"OpenAlex","https://openalex.org/"+encodeURIComponent(advisor.openalex_id));
+const networkJump = make("a","学术合作网络");
+networkJump.href = "#network";
+el("profile-links").append(networkJump);
+el("coverage").textContent="书目截至 "+as_of+" · "+works.length+" 篇期刊与会议论文 · "+works.filter(w=>w.year===null).length+" 篇年份待核";
+if (advisor.coverage_note) el("coverage").after(make("p",advisor.coverage_note,"sub"));
+option(el("year"),"all","所有年份");
+for(const year of yearOptions) option(el("year"),String(year),String(year));
+if(works.some(w=>w.year===null)) option(el("year"),"unknown","年份待核");
+option(el("topic"),"all","所有方向");
+for(const topic of topics) option(el("topic"),topic,topic);
+for(const field of ["year","topic","query"]) el(field).addEventListener("input",e=>{
+  state[field]=e.target.value;
+  state.page=1;
+  syncSelection();
+  renderPapers();
+});
+el("role").addEventListener("change",e=>{
+  Object.assign(state,{role:e.target.value,year:"all",topic:"all",page:1,evidence:null,evidenceLabel:""});
+  renderCharts();
+  renderPapers();
+});
+el("clear").addEventListener("click",()=>{
+  Object.assign(state,{year:"all",topic:"all",query:"",page:1,evidence:null,evidenceLabel:""});
+  el("query").value="";
+  syncSelection();
+  renderPapers();
+});
+el("previous").addEventListener("click",()=>{state.page--;renderPapers()});
+el("next").addEventListener("click",()=>{state.page++;renderPapers()});
+el("coauthor-query").addEventListener("input",()=>renderDirectory(rankCoauthors(networkScope())));
+for (const id of ["network-period", "network-evidence"]) el(id).addEventListener("change",()=>{
+  if (state.evidence && state.fromNetwork) {
+    state.evidence=null;
+    state.evidenceLabel="";
+    state.page=1;
+    renderPapers();
+  }
+  renderNetwork();
+});
+researchMix();
+el("network-evidence").value = works.some(w=>w.network_verified && w.coauthors.length) ? "scholar" : "byline";
+renderNetwork();
+if (agent) {
+  el("agent").hidden = false;
+  const ai = agent.status === "ai";
+  el("agent-title").textContent = ai ? "AI 调研解读" : "书目摘要";
+  el("agent-meta").textContent = ai ? [agent.provider,agent.model,agent.focus].join(" · ")
+    : agent.status === "fallback" ? "AI 解读未完成。"+agent.error : agent.focus || "根据当前书目统计。";
+  for (const item of agent.findings) {
+    const row = make("li");
+    row.append(make("p",item.text));
+    const links = make("div","","links");
+    for (const source of item.sources) {
+      if (source.url.startsWith("#")) {
+        const a = make("a",source.label);
+        a.href = source.url;
+        links.append(a);
+      } else link(links,source.label,source.url);
+    }
+    row.append(links);
+    el("agent-findings").append(row);
+  }
+  if (!agent.findings.length) el("agent-findings").append(make("li","当前书目暂无可汇总的研究方向。"));
+}
+renderMentoring();
+renderCharts();
+renderPapers();
+</script>
+</html>
